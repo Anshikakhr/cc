@@ -1,513 +1,474 @@
-import React, { useState, useRef, useEffect } from 'react';
-import compImg from "./compImg.png";
-import bg from "./bg.png";
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Code,
+  Zap,
+  Trophy,
+  Users,
+  Terminal as TerminalIcon,
+  ArrowRight,
+  GitBranch,
+  Cpu,
+  Database,
+  Globe,
+  Shield,
+  Boxes,
+  Activity,
+  Server,
+  Lock,
+  Workflow
+} from 'lucide-react';
+import backg from './backg.png';
 
-import { Brain, Settings, Cloud, Trophy, Medal, Award, Twitter, Linkedin, Info } from 'lucide-react';
+export default function HackathonLanding() {
+  const [scrollY, setScrollY] = useState(0);
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const [terminalText, setTerminalText] = useState('');
+  const [activeTab, setActiveTab] = useState(0);
+  const [metrics, setMetrics] = useState([
+    { value: 0, target: 5000, label: 'Developers' },
+    { value: 0, target: 48, label: 'Hours' },
+    { value: 0, target: 50, label: 'Prize ($K)' },
+    { value: 0, target: 800, label: 'Projects' }
+  ]);
+  const canvasRef = useRef(null);
 
-function PartnerCard({ name, icon }) {
-  return (
-    <div className="flex-shrink-0 w-44 sm:w-48 md:w-56">
-      <div className="bg-white rounded-2xl shadow-lg p-6 flex flex-col items-center justify-center h-full border border-gray-100">
-        <div className="w-12 h-12 rounded-full bg-gray-50 flex items-center justify-center mb-4 shadow-sm">
-          {icon ? icon : <Trophy className="w-6 h-6 text-yellow-400" />}
-        </div>
-        <div className="text-center">
-          <div className="text-sm font-semibold text-gray-900">{name}</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function PartnersSection() {
-  const partners = [
-    { id: 1, name: "JKLU" },
-    { id: 2, name: "Manipal University Jaipur" },
-    { id: 3, name: "Panipat Institute" },
-    { id: 4, name: "SRM University A" },
-    { id: 5, name: "Institute X" },
-    { id: 6, name: "Partner Y" },
-    { id: 7, name: "Partner Z" },
-    { id: 8, name: "Partner AA" },
-    { id: 9, name: "Partner BB" },
+  const codeSnippets = [
+    { text: '> npm install @hackforge/innovation', color: '#22c55e' },
+    { text: '> git commit -m "Building the future"', color: '#3b82f6' },
+    { text: '> docker run --name hackathon success', color: '#a855f7' },
+    { text: '> python train_model.py --winners=you', color: '#f59e0b' }
   ];
 
-  // Two refs for two rows
-  const topRef = useRef(null);
-  const bottomRef = useRef(null);
-  const [isPausedTop, setIsPausedTop] = useState(false);
-  const [isPausedBottom, setIsPausedBottom] = useState(false);
-
-  // speed in pixels per frame; tweak to speed up/down
-  const topSpeed = 0.7;
-  const bottomSpeed = 0.5;
-
   useEffect(() => {
-    const el = topRef.current;
-    if (!el) return;
     let rafId;
-    let cancelled = false;
+    let typeInterval;
+    let counterInterval;
+    let charIndex = 0;
+    let currentSnippet = 0;
 
-    function step() {
-      if (cancelled) return;
-      if (!isPausedTop) {
-        el.scrollLeft += topSpeed;
-        if (el.scrollLeft >= el.scrollWidth / 2) {
-          el.scrollLeft = 0;
+    const handleScroll = () => setScrollY(window.scrollY || window.pageYOffset);
+    const handleMouse = (e) => setMousePos({ x: e.clientX, y: e.clientY });
+
+    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('mousemove', handleMouse);
+
+    // Canvas setup + animation
+    const canvas = canvasRef.current;
+    let ctx;
+    let particles = [];
+
+    const setupCanvas = () => {
+      if (!canvas) return;
+      ctx = canvas.getContext('2d');
+      const DPR = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * DPR;
+      canvas.height = window.innerHeight * DPR;
+      canvas.style.width = `${window.innerWidth}px`;
+      canvas.style.height = `${window.innerHeight}px`;
+      ctx.scale(DPR, DPR);
+
+      particles = [];
+      const count = Math.max(30, Math.floor(window.innerWidth / 40));
+      for (let i = 0; i < 50; i++) {
+        particles.push({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight,
+          vx: (Math.random() - 0.5) * 0.6,
+          vy: (Math.random() - 0.5) * 0.6,
+          size: Math.random() * 2 + 0.5
+        });
+      }
+    };
+
+    const animate = () => {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      // draw particles (operating in CSS px since ctx scaled)
+      ctx.fillStyle = 'rgba(59, 130, 246, 0.5)';
+
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.x < 0) p.x = window.innerWidth;
+        if (p.x > window.innerWidth) p.x = 0;
+        if (p.y < 0) p.y = window.innerHeight;
+        if (p.y > window.innerHeight) p.y = 0;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // connect particles
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const p1 = particles[i];
+          const p2 = particles[j];
+          const dx = p1.x - p2.x;
+          const dy = p1.y - p2.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+
+          if (dist < 150) {
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.strokeStyle = `rgba(59, 130, 246, ${0.15 * (1 - dist / 150)})`;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
         }
       }
-      rafId = requestAnimationFrame(step);
-    }
-    rafId = requestAnimationFrame(step);
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(rafId);
+
+      rafId = requestAnimationFrame(animate);
     };
-  }, [isPausedTop]);
 
-  useEffect(() => {
-    const el = bottomRef.current;
-    if (!el) return;
-    let rafId;
-    let cancelled = false;
+    setupCanvas();
+    animate();
 
-    function step() {
-      if (cancelled) return;
-      if (!isPausedBottom) {
-        // scroll leftwards (decrease)
-        el.scrollLeft -= bottomSpeed;
-        // when we go before 0, jump to middle (since duplicated)
-        if (el.scrollLeft <= 0) {
-          el.scrollLeft = el.scrollWidth / 2;
-        }
+    const handleResize = () => {
+      setupCanvas();
+    };
+    window.addEventListener('resize', handleResize);
+
+    // Terminal typing animation (better controlled)
+    typeInterval = setInterval(() => {
+      const snippet = codeSnippets[currentSnippet].text;
+      if (charIndex < snippet.length) {
+        charIndex++;
+        setTerminalText(snippet.substring(0, charIndex));
+      } else {
+        // wait 1.2s then go to next snippet
+        setTimeout(() => {
+          charIndex = 0;
+          currentSnippet = (currentSnippet + 1) % codeSnippets.length;
+          setTerminalText('');
+        }, 1200);
       }
-      rafId = requestAnimationFrame(step);
-    }
-    rafId = requestAnimationFrame(step);
+    }, 60);
+
+    // Counter animation
+    counterInterval = setInterval(() => {
+      setMetrics(prev =>
+        prev.map(m => {
+          if (m.value >= m.target) return { ...m, value: m.target };
+          const increment = Math.max(1, Math.ceil(m.target / 60));
+          return { ...m, value: Math.min(m.value + increment, m.target) };
+        })
+      );
+    }, 40);
+
+    // cleanup on unmount
     return () => {
-      cancelled = true;
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('mousemove', handleMouse);
+      window.removeEventListener('resize', handleResize);
+      clearInterval(typeInterval);
+      clearInterval(counterInterval);
       cancelAnimationFrame(rafId);
     };
-  }, [isPausedBottom]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const techStack = [
+    { icon: Code, name: 'APIs & SDKs', detail: '50+ Integrations', color: 'from-blue-500 to-cyan-500' },
+    { icon: Database, name: 'Cloud Infra', detail: '$10K Credits', color: 'from-purple-500 to-indigo-500' },
+    { icon: Cpu, name: 'AI/ML Tools', detail: 'GPU Access', color: 'from-emerald-500 to-teal-500' },
+    { icon: Shield, name: 'Security', detail: 'SOC2 Compliant', color: 'from-orange-500 to-red-500' }
+  ];
+
+  const tracks = [
+    {
+      name: 'Web3 & Blockchain',
+      description: 'Decentralized applications and smart contracts',
+      tech: ['Solidity', 'Ethereum', 'IPFS'],
+      projects: 156,
+      prize: '$15K',
+      icon: Globe
+    },
+    {
+      name: 'AI/ML Engineering',
+      description: 'Machine learning models and intelligent systems',
+      tech: ['TensorFlow', 'PyTorch', 'OpenAI'],
+      projects: 203,
+      prize: '$20K',
+      icon: Cpu
+    },
+    {
+      name: 'Cloud & DevOps',
+      description: 'Scalable infrastructure and automation',
+      tech: ['AWS', 'Kubernetes', 'Terraform'],
+      projects: 124,
+      prize: '$10K',
+      icon: Server
+    },
+    {
+      name: 'Developer Tools',
+      description: 'Tools that make developers more productive',
+      tech: ['CLI', 'VS Code', 'Git'],
+      projects: 187,
+      prize: '$5K',
+      icon: TerminalIcon
+    }
+  ];
+
+  const timeline = [
+    { time: 'Day 1 - 09:00', event: 'Opening Ceremony', status: 'upcoming' },
+    { time: 'Day 1 - 10:00', event: 'Hacking Begins', status: 'upcoming' },
+    { time: 'Day 2 - 14:00', event: 'Mid-Point Check-in', status: 'upcoming' },
+    { time: 'Day 3 - 09:00', event: 'Final Submissions', status: 'upcoming' }
+  ];
 
   return (
-    <section id="partners" className="bg-white text-black py-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* heading */}
-        <div className="text-center mb-8">
-          <h2 className="text-5xl font-extrabold">Our Partners</h2>
-          <p className="mt-2 text-gray-600 max-w-2xl mx-auto">
-            Building a Future of Excellence Together with Our Partners!
-          </p>
-        </div>
+    <div className="min-h-screen bg-white text-gray-900 relative overflow-hidden">
+      {/* Animated Canvas Background */}
+      <canvas ref={canvasRef} className="fixed inset-0 opacity-10 pointer-events-none" />
 
-        {/* Two-row carousel */}
-        <div className="space-y-6">
-          {/* TOP ROW — scrolls right */}
-          <div
-            className="relative"
-            onMouseEnter={() => setIsPausedTop(true)}
-            onMouseLeave={() => setIsPausedTop(false)}
-          >
-            <div
-              ref={topRef}
-              className="overflow-hidden"
-              tabIndex={0}
-              aria-label="partners carousel top row"
-            >
-              <div className="flex gap-6 whitespace-nowrap will-change-transform">
-                {partners.map((p) => (
-                  <PartnerCard key={`t-a-${p.id}`} name={p.name} />
-                ))}
-                {partners.map((p) => (
-                  <PartnerCard key={`t-b-${p.id}`} name={p.name} />
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* BOTTOM ROW — scrolls left (opposite direction) */}
-          <div
-            className="relative"
-            onMouseEnter={() => setIsPausedBottom(true)}
-            onMouseLeave={() => setIsPausedBottom(false)}
-          >
-            <div
-              ref={bottomRef}
-              className="overflow-hidden"
-              tabIndex={0}
-              aria-label="partners carousel bottom row"
-            >
-              <div className="flex gap-6 whitespace-nowrap will-change-transform">
-                {partners.map((p) => (
-                  <PartnerCard key={`b-a-${p.id}`} name={p.name} />
-                ))}
-                {partners.map((p) => (
-                  <PartnerCard key={`b-b-${p.id}`} name={p.name} />
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Ready to Collaborate CTA */}
-        <div className="mt-16 text-center">
-          <h3 className="text-6xl font-extrabold mb-6">Ready to Collaborate?</h3>
-          <p className="text-2xl text-gray-700 mt- 8 mb-8">
-            <span className="text-yellow-400 font-semibold">Partner with Us</span> for Success!
-          </p>
-          <button className="inline-block bg-yellow-400 hover:bg-yellow-500 text-white px-8 py-3 rounded-full shadow-lg font-semibold">
-            Partner with Us
-          </button>
-        </div>
+      {/* Tech Grid Background */}
+      <div className="fixed inset-0 opacity-[0.02] pointer-events-none">
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage: `
+              linear-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(0, 0, 0, 0.05) 1px, transparent 1px)
+            `,
+            backgroundSize: '30px 30px',
+            transform: `translate(${scrollY * 0.1}px, ${scrollY * 0.1}px)`
+          }}
+        />
       </div>
-    </section>
-  );
-}
 
-export default function HackathonPage() {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    team: '',
-    teamName: ''
-  });
+      {/* Gradient Overlays */}
+      <div className="fixed top-0 right-0 w-[800px] h-[800px] bg-gradient-to-bl from-blue-50 via-transparent to-transparent opacity-60 pointer-events-none blur-3xl" />
+      <div className="fixed bottom-0 left-0 w-[800px] h-[800px] bg-gradient-to-tr from-indigo-50 via-transparent to-transparent opacity-60 pointer-events-none blur-3xl" />
 
-  const handleSubmit = (e) => {
-    e?.preventDefault?.();
-    console.log('Form submitted:', formData);
-    alert('Registration submitted!');
-  };
+      {/* Cursor Trail */}
+      <div
+        className="fixed w-64 h-64 rounded-full pointer-events-none blur-3xl opacity-20 bg-gradient-to-r from-blue-400 to-indigo-400 transition-all duration-700"
+        style={{
+          left: mousePos.x - 128,
+          top: mousePos.y - 128
+        }}
+      />
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  return (
-    <div className="min-h-screen bg-gray-100">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200 shadow-[0_4px_20px_rgba(0,0,0,0.08)] backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14">
-            {/* Logo */}
+      {/* Navigation */}
+      <nav className="sticky top-0 z-50 backdrop-blur-xl bg-white/80 border-b border-gray-200 shadow-sm">
+        <div className="container mx-auto px-6 py-4">
+          <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <div className="flex items-center space-x-1">
-                <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
-                <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
+              <div className="relative w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center group">
+                <TerminalIcon className="w-6 h-6 text-white relative z-10" />
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-400 to-indigo-400 rounded-lg blur opacity-0 group-hover:opacity-75 transition-opacity" />
               </div>
-              <div className="text-2xl font-bold">C<span className="text-blue-600"></span>C</div>
-              <div className="border-l border-gray-300 pl-3">
-                <div className="text-base font-bold leading-tight">
-                  Code Catalyst <span className="font-normal">2026</span>
+              <div>
+                <div className="text-xl font-bold text-gray-900 flex items-center space-x-2">
+                  <span>CodeCatalyst</span>
+                  <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs rounded font-mono">LIVE</span>
                 </div>
-                <div className="text-xs text-gray-600">Hackathon</div>
               </div>
             </div>
-            
-            {/* Navigation */}
-            <nav className="hidden  md:flex items-center space-x-8">
-              <a href="#home" className="text-gray-700 hover:text-gray-900 font-medium">Home</a>
-              <a href="#challenges" className="text-gray-700 hover:text-gray-900 font-medium">Challenges</a>
-              <a href="#schedule" className="text-gray-700 hover:text-gray-900 font-medium">Schedule</a>
-              <a href="#prizes" className="text-gray-700 hover:text-gray-900 font-medium">Prizes</a>
-              <a href="#register" className="text-gray-700 hover:text-gray-900 font-medium">Register</a>
-              <button className="bg-yellow-400 text-white px-6 py-2 rounded-full hover:bg-yellow-400 font-medium">
-                Sign In
-              </button>
-            </nav>
+
+            <div className="hidden md:flex items-center space-x-1">
+              {['About', 'Tracks', 'Prizes', 'FAQ'].map((item, i) => (
+                <a
+                  key={i}
+                  href={`#${item.toLowerCase()}`}
+                  className="relative px-4 py-2 text-gray-700 hover:text-blue-600 transition-colors font-medium group"
+                >
+                  {item}
+                  <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-600 to-indigo-600 group-hover:w-full transition-all duration-300" />
+                </a>
+              ))}
+            </div>
+
+            <button className="relative px-6 py-2.5 bg-gray-900 text-white rounded-lg font-medium hover:bg-gray-800 transition-all border border-gray-900 overflow-hidden group">
+              <span className="relative z-10 flex items-center space-x-2">
+                <span>Apply Now</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </span>
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity" />
+            </button>
           </div>
         </div>
-      </header>
+      </nav>
 
       {/* Hero Section */}
-      {/* REPLACE your current hero section with this */}
-      {/* Hero Section */} <section
-  className="relative bg-white py-3 bg-cover bg-center"
-  style={{ backgroundImage: `url(${bg})` }}
->
- 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"> 
-          {/* Top Badges Row */}
-<div className="flex justify-center gap-4 mb-6">
+      <section
+        className="relative container mx-auto px-6 pt-10 pb-12"
+        style={{
+          backgroundImage: `url(${backg})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat'
+        }}
+      >
+        <div className="max-w-7xl mx-auto">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            {/* Left Column */}
+            <div className="space-y-8 relative z-10">
+              <div className="inline-flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-full backdrop-blur-sm">
+                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                <span className="text-sm text-gray-700 font-medium">Zidio Global Hackathon</span>
+                <span className="text-sm text-gray-400">•</span>
+                <span className="text-sm text-gray-600 font-mono">Feb 10-12, 2026</span>
+              </div>
 
-{/* LIVE Badge */}
-<div className="flex items-center gap-3 bg-yellow-300/20 border border-yellow-400 rounded-full mt-6 px-5 py-2 shadow-sm text-sm">
-  <span className="w-2 h-2 rounded-full bg-green-600 block"></span>
-  <span className="font-semibold text-gray-900 text-xs">LIVE</span>
-  <span className="text-xs text-gray-500">|</span>
-  <span className="text-xs text-gray-700">Feb 10–12, 2026</span>
-</div>
-
-{/* Hackathon Badge */}
-<div className="flex items-center gap-2 bg-yellow-300 text-gray-900 rounded-full mt-6 px-5 py-2 shadow-md text-sm font-semibold">
-  🏆 ZIDIO GLOBAL HACKATHON
-</div>
-
-</div>
-
-          <div className="grid md:grid-cols-2 gap-12 items-center"> 
-            <div> <h1 className="text-6xl font-bold text-gray-900 mb-4"> Unlock Tomorrow's Solutions </h1> 
-            <p className="text-2xl text-gray-600 mb-8"> Join the Innovation Revolution </p> 
-            <div className="flex items-center space-x-4"> 
-              <button className="bg-yellow-400 text-white px-8 py-3 rounded-full hover:bg-yellow-400 font-medium"> Register Now </button>
-               <button className="text-gray-700 hover:text-gray-900 font-medium"> Learn More </button>
-                </div> </div> <div className="flex justify-center"> <img src={compImg} alt="Partner" className="w-full max-w-md animate-wave" /> 
-                </div> 
-                </div> </div> </section>
-
-
-      {/* Main Black Section - Split Layout (REPLACED to match requested design) */}
-      <section id="challenges" className="bg-neutral-900 text-white py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-10 items-start">
-            {/* LEFT: Challenges, Prizes, Mentors */}
-            <div>
-              {/* Challenges heading */}
-              <h3 className="text-sm text-neutral-300 mb-4">Why Join ZIDIO ?</h3>
-
-              {/* Three square cards aligned horizontally */}
-              <div className="flex gap-6 mb-10">
-                <div className="w-64 h-56 border border-white/90 rounded-xl p-5 flex flex-col justify-between">
-                  <div className="flex flex-col items-start">
-                    <div className="p-3 rounded-md border border-white/30 mb-3">
-                      <Settings className="w-6 h-6" />
-                    </div>
-                    <h4 className="text-white font-semibold text-lg">10L+ Prize Pool</h4>
-                    <p className="text-neutral-300 text-xs mt-2">Substantial rewards and recognition for top innovations.</p>
-                  </div>
-                 
-                </div>
-
-                <div className="w-64 h-56 border border-white/90 rounded-xl p-5 flex flex-col justify-between">
-                  <div className="flex flex-col items-start">
-                    <div className="p-3 rounded-md border border-white/30 mb-3">
-                      <Brain className="w-6 h-6" />
-                    </div>
-                    <h4 className="text-white font-semibold text-lg">
-                    5,000+ Innovators</h4>
-                    <p className="text-neutral-300 text-xs mt-2">Network with India's brightest developers.</p>
-                  </div>
-                  
-                </div>
-
-                <div className="w-64 h-56 border border-white/90 rounded-xl p-5 flex flex-col justify-between">
-                  <div className="flex flex-col items-start">
-                    <div className="p-3 rounded-md border border-white/30 mb-3">
-                      <Cloud className="w-6 h-6" />
-                    </div>
-                    <h4 className="text-white font-semibold text-lg">Career Opportunities</h4>
-                    <p className="text-neutral-300 text-xs mt-2">Connect with top companies actively recruiting innovative talent.</p>
-                  </div>
-                  
+              <div className="space-y-6">
+                <h1 className="text-5xl md:text-7xl font-bold text-gray-900 leading-tight">
+                  Code.
+                  <br />
+                  <span className="relative inline-block">
+                    <span className="text-blue-600">Innovate.</span>
+                    <div className="absolute -inset-2 bg-blue-100 -z-10 blur-xl opacity-50" />
+                  </span>
+                  <br />
+                  Deploy.
+                </h1>
+                <div className="flex items-center space-x-3">
+                  <div className="w-20 h-1 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full" />
+                  <div className="w-3 h-3 bg-blue-600 rounded-full animate-pulse" />
+                  <div className="w-10 h-1 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-full" />
                 </div>
               </div>
 
-              {/* Mentors heading */}
-              <h3 className="text-sm text-neutral-300 mb-4">Rewards</h3>
+              <p className="text-xl text-gray-600 leading-relaxed max-w-xl">
+                Join the premier hackathon for developers who push boundaries.
+                48 hours to build production-ready solutions with cutting-edge tech.
+              </p>
 
-              {/* Prizes row */}
-              <div className="flex gap-4 items-center mb-6">
-                <div className="bg-white text-neutral-900 rounded-xl p-4 w-36 text-center">
-                  <Trophy className="mx-auto mb-2" />
-                  <div className="text-xs font-semibold">Grand Prize</div>
-                  <div className="text-[10px] text-neutral-500">Rs.20,100 - Incubation</div>
-                </div>
-
-                <div className="bg-white text-neutral-900 rounded-xl p-4 w-36 text-center">
-                  <Medal className="mx-auto mb-2" />
-                  <div className="text-xs font-semibold">2nd Place</div>
-                  <div className="text-[10px] text-neutral-500">Rs10,000 + Incubation</div>
-                </div>
-
-                <div className="bg-white text-neutral-900 rounded-xl p-4 w-36 text-center">
-                  <Award className="mx-auto mb-2" />
-                  <div className="text-xs font-semibold">3rd Place</div>
-                  <div className="text-[10px] text-neutral-500">Rs.2,600</div>
-                </div>
-              </div>
-
-             </div>
-            {/* RIGHT: white schedule + form panel */}
-            <aside className="flex justify-end">
-              <div className="w-full max-w-sm bg-white text-neutral-900 rounded-xl shadow-lg p-6">
-                {/* Schedule */}
-               
-
-                <div className="space-y-4">
-               
-
-                  <div className="mt-3">
-                    <div className="h-1 bg-neutral-200 rounded-full relative">
-                      <div className="absolute left-1/4 top-1/2 transform -translate-y-1/2 w-4 h-4 bg-neutral-300 rounded-full border-4 border-white" />
-                      <div className="absolute left-2/4 top-1/2 transform -translate-y-1/2 w-4 h-4 bg-neutral-300 rounded-full border-4 border-white" />
+              {/* Metrics Display */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {metrics.map((metric, i) => (
+                  <div key={i} className="bg-gradient-to-br from-gray-50 to-white border border-gray-200 rounded-xl p-4 hover:shadow-lg transition-all group">
+                    <div className="text-2xl font-bold text-gray-900 font-mono">
+                      {metric.target >= 1000 ? `${metric.value.toLocaleString()}+` : metric.value}
+                    </div>
+                    <div className="text-xs text-gray-500 font-medium mt-1">{metric.label}</div>
+                    <div className="w-full h-1 bg-gray-200 rounded-full mt-2 overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-300"
+                        style={{ width: `${(metric.value / metric.target) * 100}%` }}
+                      />
                     </div>
                   </div>
-                </div>
+                ))}
+              </div>
 
-                {/* Join Us Form */}
-                <form onSubmit={handleSubmit} className="mt-6">
-                  <h4 className="font-semibold text-lg mb-3">Join Us</h4>
+              <div className="flex flex-col sm:flex-row gap-4">
+                <button className="group px-8 py-4 bg-gray-900 text-white rounded-lg font-medium hover:bg-gray-800 transition-all flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl">
+                  <span>Register Your Team</span>
+                  <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                </button>
+                <button className="px-8 py-4 border-2 border-gray-300 text-gray-700 rounded-lg font-medium hover:border-gray-400 hover:shadow-lg transition-all">
+                  View Challenge Brief
+                </button>
+              </div>
 
-                  <label className="text-[11px] text-neutral-500">Name</label>
-                  <input
-                    name="name"
-                    value={formData.name}
-                    onChange={handleChange}
-                    className="w-full mt-1 mb-3 px-3 py-2 border border-neutral-200 rounded bg-white text-sm"
-                    placeholder="Name"
-                  />
-
-                  <label className="text-[11px] text-neutral-500">Email</label>
-                  <input
-                    name="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    className="w-full mt-1 mb-3 px-3 py-2 border border-neutral-200 rounded bg-white text-sm"
-                    placeholder="Email"
-                  />
-
-                  <label className="text-[11px] text-neutral-500">Team</label>
-                  <input
-                    name="team"
-                    value={formData.team}
-                    onChange={handleChange}
-                    className="w-full mt-1 mb-3 px-3 py-2 border border-neutral-200 rounded bg-white text-sm"
-                    placeholder="Team"
-                  />
-
-                  <label className="text-[11px] text-neutral-500">Team Name</label>
-                  <input
-                    name="teamName"
-                    value={formData.teamName}
-                    onChange={handleChange}
-                    className="w-full mt-1 mb-4 px-3 py-2 border border-neutral-200 rounded bg-white text-sm"
-                    placeholder="Team Name"
-                  />
-
-                  <button
-                    type="submit"
-                    className="w-full bg-neutral-900 text-white py-2 rounded-full text-sm"
+              {/* Tech Stack Pills */}
+              <div className="flex flex-wrap gap-2 pt-4">
+                {['React', 'Python', 'Node.js', 'Docker', 'AWS', 'TensorFlow', 'K8s'].map((tech, i) => (
+                  <span
+                    key={i}
+                    className="px-3 py-1.5 bg-gradient-to-r from-gray-100 to-gray-50 border border-gray-200 text-gray-700 rounded-lg text-sm font-mono hover:border-blue-300 hover:shadow-md transition-all cursor-pointer"
                   >
-                    Submit
-                  </button>
-                </form>
+                    {tech}
+                  </span>
+                ))}
               </div>
-            </aside>
+            </div>
+
+            {/* Right Column - Advanced Terminal */}
+            <div className="relative -mt-8 lg:-mt-12">
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-200 to-indigo-200 rounded-2xl blur-3xl opacity-20 animate-pulse" />
+              <div className="relative bg-gradient-to-br from-gray-900 to-gray-800 rounded-xl shadow-2xl overflow-hidden border border-gray-700">
+                {/* Terminal Header */}
+                <div className="bg-gray-800 px-4 py-3 flex items-center justify-between border-b border-gray-700">
+                  <div className="flex items-center space-x-2">
+                    <div className="flex space-x-2">
+                      <div className="w-3 h-3 bg-red-500 rounded-full hover:bg-red-400 transition-colors cursor-pointer" />
+                      <div className="w-3 h-3 bg-yellow-500 rounded-full hover:bg-yellow-400 transition-colors cursor-pointer" />
+                      <div className="w-3 h-3 bg-green-500 rounded-full hover:bg-green-400 transition-colors cursor-pointer" />
+                    </div>
+                    <div className="text-gray-400 text-sm font-mono ml-4">codeCatalyst-terminal</div>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Activity className="w-4 h-4 text-green-500" />
+                    <span className="text-xs text-green-500 font-mono">Active</span>
+                  </div>
+                </div>
+
+                {/* Terminal Tabs */}
+                <div className="bg-gray-800 border-b border-gray-700 flex">
+                  {['main.js', 'deploy.sh', 'test.py'].map((file, i) => (
+                    <button
+                      key={i}
+                      onClick={() => setActiveTab(i)}
+                      className={`px-4 py-2 text-sm font-mono border-r border-gray-700 transition-colors ${
+                        activeTab === i ? 'bg-gray-900 text-blue-400' : 'text-gray-400 hover:text-gray-300 hover:bg-gray-900'
+                      }`}
+                    >
+                      {file}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Terminal Content */}
+                <div className="p-6 font-mono text-sm space-y-4 min-h-[300px]">
+                  <div className="flex items-center space-x-2 text-gray-400 text-xs">
+                    <Workflow className="w-3 h-3" />
+                    <span>Build pipeline initiated</span>
+                  </div>
+
+                  <div className="text-green-400">
+                    <span className="text-blue-400">developer@codeCatalyst</span>
+                    <span className="text-gray-500">:</span>
+                    <span className="text-purple-400">~/projects</span>
+                    <span className="text-gray-500">$</span>
+                  </div>
+
+                  <div className="text-gray-300">
+                    {terminalText}
+                    <span className="inline-block w-2 h-4 bg-blue-400 ml-1 animate-pulse" />
+                  </div>
+
+                  <div className="space-y-1 pt-4 text-xs">
+                    <div className="flex items-center space-x-2">
+                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                      <span className="text-green-400">✓ Environment: Production Ready</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                      <span className="text-green-400">✓ Dependencies: 247 packages installed</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                      <span className="text-green-400">✓ Tests: 156 passing (100%)</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse" />
+                      <span className="text-blue-400">→ Building Docker image...</span>
+                    </div>
+                  </div>
+
+                  {/* Progress Bar */}
+                  <div className="pt-4">
+                    <div className="w-full h-2 bg-gray-700 rounded-full overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 rounded-full animate-pulse" style={{ width: '75%' }} />
+                    </div>
+                    <div className="text-xs text-gray-500 mt-2 font-mono">Deployment: 75% complete</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {/* end right column */}
           </div>
+          {/* end grid */}
         </div>
+        {/* end max width */}
       </section>
-      <PartnersSection/>
 
-      
-
-      {/* Footer */}
-      <footer className="bg-[#071017] text-gray-300">
-  <div className="border-t-4 border-gradient-to-r from-cyan-400 via-blue-500 to-violet-600" />
-
-  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
-      {/* Brand & description */}
-      <div>
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-r from-yellow-300 to-yellow-500 flex items-center justify-center text-white font-bold">CC</div>
-          <div>
-            <div className="text-white font-extrabold">CodeCatalyst <span className="text-sm font-medium">2026</span></div>
-            <div className="text-sm text-gray-400">Igniting Innovation • The 48-Hour Tech Sprint</div>
-          </div>
-        </div>
-
-        <p className="text-sm text-gray-400 mb-6">
-          Join developers worldwide for mentoring, hands-on workshops, and life-changing prizes. Follow us for real-time updates.
-        </p>
-
-        <div className="flex items-center gap-4">
-          <a href="#" aria-label="Twitter (opens in new tab)" className="text-gray-400 hover:text-white focus:outline-none focus:ring-2 focus:ring-cyan-400 rounded p-1">
-            {/* inline SVG or icon */}
-            <svg className="w-5 h-5" /* ... */ />
-          </a>
-          <a href="#" aria-label="GitHub (opens in new tab)" className="text-gray-400 hover:text-white focus:outline-none focus:ring-2 focus:ring-cyan-400 rounded p-1">
-            <svg className="w-5 h-5" /* ... */ />
-          </a>
-          <a href="#" aria-label="LinkedIn (opens in new tab)" className="text-gray-400 hover:text-white focus:outline-none focus:ring-2 focus:ring-cyan-400 rounded p-1">
-            <svg className="w-5 h-5" /* ... */ />
-          </a>
-        </div>
-      </div>
-
-      {/* Explore Event */}
-      <div>
-        <h4 className="text-white font-semibold mb-4">EXPLORE EVENT</h4>
-        <ul className="space-y-3 text-sm">
-          <li><a className="text-gray-400 hover:text-white focus:outline-none focus:ring-2 focus:ring-cyan-400 rounded" href="#home">Home</a></li>
-          <li><a className="text-gray-400 hover:text-white" href="#schedule">Schedule</a></li>
-          <li><a className="text-gray-400 hover:text-white" href="#sponsors">Sponsors</a></li>
-          <li><a className="text-gray-400 hover:text-white" href="#prizes">Prizes</a></li>
-        </ul>
-      </div>
-
-      {/* Resources */}
-      <div>
-        <h4 className="text-white font-semibold mb-4">RESOURCES</h4>
-        <ul className="space-y-3 text-sm">
-          <li><a className="text-gray-400 hover:text-white" href="#faq">FAQ &amp; Help</a></li>
-          <li><a className="text-gray-400 hover:text-white" href="#code">Code of Conduct</a></li>
-          <li><a className="text-gray-400 hover:text-white" href="#privacy">Privacy Policy</a></li>
-          <li><a className="text-gray-400 hover:text-white" href="#contact">Contact Team</a></li>
-        </ul>
-      </div>
-
-      {/* Subscribe CTA */}
-      <div>
-        <h4 className="text-white font-semibold mb-4 flex items-center gap-2">
-          <svg className="w-5 h-5 text-cyan-400" /* mail icon */ /> STAY UPDATED
-        </h4>
-        <p className="text-sm text-gray-400 mb-4">Get exclusive news, dates, and announcements in your inbox.</p>
-
-        <form
-          className="flex gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
-            const email = form.email?.value;
-            if (!email || !/\S+@\S+\.\S+/.test(email)) {
-              // show accessible error — replace with your toast/snackbar
-              alert("Please enter a valid email address.");
-              return;
-            }
-            // submit to API
-            alert("Subscribed — thank you!");
-            form.reset();
-          }}
-        >
-          <input
-            name="email"
-            type="email"
-            aria-label="Email address"
-            placeholder="Enter your professional email"
-            className="flex-1 px-4 py-3 bg-[#0b1417] border border-gray-800 rounded-md text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-cyan-400"
-            required
-          />
-          <button
-            type="submit"
-            className="inline-flex items-center px-5 py-3 rounded-md bg-gradient-to-r from-yellow-300 to-yellow-600 text-white font-semibold shadow-lg hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-cyan-400"
-            aria-label="Subscribe to newsletter"
-          >
-            Subscribe Now
-            <svg className="w-4 h-4 ml-2" /* arrow icon */ />
-          </button>
-        </form>
-      </div>
-    </div>
-
-    <hr className="border-gray-800 my-8" />
-
-    <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-gray-500">
-      <div>© {new Date().getFullYear()} CodeCatalyst. All rights reserved.</div>
-      <div>Developed with <span aria-hidden>❤️</span> by the community.</div>
-    </div>
-  </div>
-</footer>
-
+      {/* (Optional) Footer or additional sections could go here */}
     </div>
   );
 }
